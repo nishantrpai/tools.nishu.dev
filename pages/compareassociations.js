@@ -790,27 +790,51 @@ const SAMPLE = [
   ['report_v2.txt', 'The company reported revenue of 12 million dollars. Growth was driven by the cat food segment. The board approved a large dividend and a buyback. Margins improved across all regions. Cat owners remained loyal to the brand. Management expects strong revenue growth next year.']
 ];
 
-function renderSegs(segs, termWords, searchTermWords, strongBg) {
+function renderSegs(segs, termWords, searchTerms, strongBg) {
+  const searchRegex = searchTerms?.length
+    ? new RegExp(`(${searchTerms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi')
+    : null;
+
   return segs.map((seg, i) => {
-    const cleaned = seg.w.toLowerCase().replace(/[^a-z0-9']/g, '');
+    const cleaned = (seg.w || '').toLowerCase().replace(/[^a-z0-9']/g, '');
     const assocHit = termWords.has(cleaned);
-    const searchHit = searchTermWords.has(cleaned);
-    return (
-      <span key={i} style={{
-        background: searchHit ? '#fff3b0' : (seg.t === 'chg' ? strongBg : 'transparent'),
-        borderBottom: assocHit ? '1px dotted #fff' : 'none',
-        color: searchHit ? '#000' : (assocHit ? '#fff' : undefined),
-        fontWeight: (assocHit || searchHit) ? 'bold' : undefined,
-        padding: searchHit ? '0 1px' : undefined,
-        borderRadius: searchHit ? '2px' : undefined
-      }}>{seg.w}</span>
-    );
+    const baseStyle = {
+      background: seg.t === 'chg' ? strongBg : 'transparent',
+      borderBottom: assocHit ? '1px dotted #fff' : 'none',
+      color: assocHit ? '#fff' : undefined,
+      fontWeight: assocHit ? 'bold' : undefined,
+    };
+
+    if (!searchRegex || !seg.w) {
+      return <span key={i} style={baseStyle}>{seg.w}</span>;
+    }
+
+    const parts = [];
+    let last = 0;
+    let match;
+    const text = seg.w;
+    const re = new RegExp(searchRegex.source, 'gi');
+    while ((match = re.exec(text)) !== null) {
+      if (match.index > last) parts.push(text.slice(last, match.index));
+      parts.push(
+        <span key={`${i}-${match.index}`} style={{
+          background: '#fff3b0',
+          color: '#000',
+          fontWeight: 'bold',
+          padding: '0 1px',
+          borderRadius: '2px'
+        }}>{match[0]}</span>
+      );
+      last = re.lastIndex;
+    }
+    if (last < text.length) parts.push(text.slice(last));
+
+    return <span key={i} style={baseStyle}>{parts}</span>;
   });
 }
 
 function Cell({ item, kind, terms, searchTerms }) {
   const termWords = useMemo(() => new Set((terms || []).flatMap(t => t.split(/\s+/))), [terms]);
-  const searchTermWords = useMemo(() => new Set(searchTerms || []), [searchTerms]);
   if (!item) return <div style={{ background: '#050505', borderLeft: `1px solid ${C.line}` }} />;
   const isChange = kind === 'change' || kind === 'del' || kind === 'add';
   const side = isChange ? (kind === 'add' || (kind === 'change' && item.side === 'r') ? 'add' : 'del') : null;
@@ -834,7 +858,7 @@ function Cell({ item, kind, terms, searchTerms }) {
         flex: 1, padding: '4px 8px 4px 0', lineHeight: 1.6, fontSize: 13, wordBreak: 'break-word',
         color: item.ext ? '#777' : C.text
       }}>
-        {renderSegs(segs, termWords, searchTermWords, strong)}
+        {renderSegs(segs, termWords, searchTerms, strong)}
       </span>
     </div>
   );
@@ -878,28 +902,14 @@ function DiffWindow({ a, b, view, onView, label, onPin, pinned, onClose, onSwap,
   );
   const contextHasTerm = useMemo(() => {
     if (!searchTerms.length) return false;
-    const words = new Set(
-      rows.flatMap(r => [r.l, r.r].filter(Boolean).flatMap(item =>
-        (item.segs || [{ w: item.s }])
-          .flatMap(seg => (seg.w || '').toLowerCase().match(/[a-z0-9']+/g) || [])
-      ))
-    );
-    return searchTerms.some(w => words.has(w));
+    const text = rows.flatMap(r => [r.l, r.r].filter(Boolean).map(item => item.s || '')).join(' ').toLowerCase();
+    return searchTerms.some(w => text.includes(w));
   }, [rows, searchTerms]);
   const visibleHunks = useMemo(() => {
     if (!searchTerms.length) return hunks;
     return hunks.filter(h => {
-      const words = new Set(
-        h.rows.flatMap(i =>
-          [rows[i].l, rows[i].r]
-            .filter(Boolean)
-            .flatMap(item =>
-              (item.segs || [])
-                .flatMap(seg => (seg.w || '').toLowerCase().match(/[a-z0-9']+/g) || [])
-            )
-        )
-      );
-      return searchTerms.some(word => words.has(word));
+      const text = h.rows.flatMap(i => [rows[i].l, rows[i].r].filter(Boolean).map(item => item.s || '')).join(' ').toLowerCase();
+      return searchTerms.some(w => text.includes(w));
     });
   }, [hunks, rows, searchTerms]);
   const activeHunkIndex = visibleHunks.findIndex(h => h.id === view.hunk);
@@ -1160,13 +1170,8 @@ export default function CompareContext() {
     return aligned.reduce((acc, p, i) => {
       if (!p.a || !p.b) return acc;
       const rows = buildRows(contextItems(p.a, 0), contextItems(p.b, 0));
-      const words = new Set(
-        rows.flatMap(r => [r.l, r.r].filter(Boolean).flatMap(item =>
-          (item.segs || [{ w: item.s }])
-            .flatMap(seg => (seg.w || '').toLowerCase().match(/[a-z0-9']+/g) || [])
-        ))
-      );
-      if (liveSearchWords.some(w => words.has(w))) acc.push(i);
+      const text = rows.flatMap(r => [r.l, r.r].filter(Boolean).map(item => item.s || '')).join(' ').toLowerCase();
+      if (liveSearchWords.some(w => text.includes(w))) acc.push(i);
       return acc;
     }, []);
   }, [aligned, liveSearchWords]);
