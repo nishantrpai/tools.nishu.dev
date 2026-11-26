@@ -2299,6 +2299,12 @@ export const tools = [
     "description": "Extract goals from transcripts",
     "publishDate": "22nd Oct 2026",
     "url": "/extractgoals"
+  },
+  {
+    "title": "Compare Associations",
+    "description": "Compare associations between two documents",
+    "publishDate": "26th Nov 2026",
+    "url": "/compareassociations"
   }
 ];
 
