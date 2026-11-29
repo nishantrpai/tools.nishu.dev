@@ -1,5 +1,4 @@
 import Head from 'next/head'
-import styles from '@/styles/Home.module.css'
 import { useState } from 'react'
 import extractKeywords from '@/lib/extractSearchTerms.mjs'
 
@@ -60,11 +59,11 @@ export default function ExtractSearchTerms() {
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <main>
-        <h1 className={styles.title}>Extract Search Terms</h1>
-        <h2 className={styles.description}>
+        <h1>Extract Search Terms</h1>
+        <h2>
           Paste text to find its most common keywords and phrases. Each entry is analyzed separately.
         </h2>
-        
+
         <textarea
           aria-label="Text entries"
           placeholder={
@@ -78,31 +77,20 @@ export default function ExtractSearchTerms() {
             setResult(null)
           }}
           rows={12}
-          style={{
-            display: 'block',
-            boxSizing: 'border-box',
-            width: '100%',
-            padding: '1rem',
-            fontSize: '1rem',
-            border: '1px solid #888',
-            borderRadius: '5px',
-            resize: 'vertical'
-          }}
         />
-                <select
+        <select
           id="entry-separator"
           value={separatorType}
           onChange={(event) => {
             setSeparatorType(event.target.value)
             setResult(null)
           }}
-          style={{ marginBottom: 12, padding: 8 }}
         >
           <option value="newline">New line (default)</option>
           <option value="custom">Custom separator</option>
         </select>
         {separatorType === 'custom' && (
-          <div style={{ width: '100%', marginBottom: 12 }}>
+          <div>
             <label htmlFor="custom-separator">
               Custom separator (exact text)
             </label>
@@ -122,13 +110,12 @@ export default function ExtractSearchTerms() {
         <button
           onClick={handleExtract}
           disabled={!text.trim() || (separatorType === 'custom' && !customSeparator)}
-          style={{ marginTop: 16 }}
         >
           Extract terms
         </button>
         {result && (
-          <section aria-live="polite" style={{ marginTop: '1.5rem' }}>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <section aria-live="polite">
+            <div>
               <button
                 type="button"
                 onClick={() => copySelectedTerms()}
@@ -147,7 +134,7 @@ export default function ExtractSearchTerms() {
             {copyStatus && <p role="status">{copyStatus}</p>}
             <h2>Top Keywords:</h2>
             {result.keywords.length > 0 ? (
-              <ul style={{ listStyle: 'none', padding: 0 }}>
+              <ul>
                 {result.keywords.map(({ term, count }) => {
                   const key = `keyword:${term}`
                   return (
@@ -158,7 +145,7 @@ export default function ExtractSearchTerms() {
                           checked={selectedTerms.has(key)}
                           onChange={() => toggleTerm(key)}
                         />
-                        <span style={{ fontFamily: 'monospace', marginLeft: 8 }}>
+                        <span>
                           {term.padEnd(24, ' ')} {count}x
                         </span>
                       </label>
@@ -171,7 +158,7 @@ export default function ExtractSearchTerms() {
             )}
             <h2>Top Phrases:</h2>
             {result.phrases.length > 0 ? (
-              <ul style={{ listStyle: 'none', padding: 0 }}>
+              <ul>
                 {result.phrases.map(({ term, count, wordCount }) => {
                   const key = `phrase:${term}`
                   return (
@@ -182,7 +169,7 @@ export default function ExtractSearchTerms() {
                           checked={selectedTerms.has(key)}
                           onChange={() => toggleTerm(key)}
                         />
-                        <span style={{ fontFamily: 'monospace', marginLeft: 8 }}>
+                        <span>
                           {term} ({wordCount} {wordCount === 1 ? 'word' : 'words'}) {count}x
                         </span>
                       </label>

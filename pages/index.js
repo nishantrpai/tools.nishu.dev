@@ -2307,10 +2307,10 @@ export const tools = [
     "url": "/compareassociations"
   },
   {
-    "title": "Illustrate",
+    "title": "Storyboard",
     "description": "Easily illustrate for your product, story or idea",
     "publishDate": "29th Nov 2026",
-    "url": "/illustrate"
+    "url": "/storyboard"
   }
 ];
 

@@ -91,6 +91,18 @@ main {
   min-height: 100vh;
 }
 
+h4 {
+  margin-top: 10px;
+}
+
+main div,
+main > section {
+  width: 100%;
+  background-color: #000;
+  color: #fff;
+  margin-top: 10px;
+}
+
 select {
   padding: 10px;
   margin: 10px 0;
