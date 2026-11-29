@@ -2305,6 +2305,12 @@ export const tools = [
     "description": "Compare associations between two documents",
     "publishDate": "26th Nov 2026",
     "url": "/compareassociations"
+  },
+  {
+    "title": "Illustrate",
+    "description": "Easily illustrate for your product, story or idea",
+    "publishDate": "29th Nov 2026",
+    "url": "/illustrate"
   }
 ];
 
