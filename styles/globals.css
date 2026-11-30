@@ -220,6 +220,7 @@ input[type="checkbox"] {
   width: 10px;
   height: 10px;
   cursor: pointer;
+  margin-right: 5px;
 }
 
 /* change the input color select */
