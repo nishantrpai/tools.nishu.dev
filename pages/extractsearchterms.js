@@ -6,13 +6,32 @@ export default function ExtractSearchTerms() {
   const [text, setText] = useState('')
   const [separatorType, setSeparatorType] = useState('newline')
   const [customSeparator, setCustomSeparator] = useState('')
+  const [filter, setFilter] = useState('')
   const [result, setResult] = useState(null)
   const [selectedTerms, setSelectedTerms] = useState(new Set())
   const [copyStatus, setCopyStatus] = useState('')
 
   const handleExtract = () => {
     const separator = separatorType === 'newline' ? '\n' : customSeparator
-    setResult(extractKeywords(text, separator))
+    const filterMatchers = filter
+      .split(',')
+      .map((term) => term.trim())
+      .filter(Boolean)
+      .map((term) => {
+        const escapedTerm = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        return new RegExp(
+          `(^|[^\\p{L}\\p{N}])${escapedTerm}(?=$|[^\\p{L}\\p{N}])`,
+          'iu'
+        )
+      })
+    const filteredText = filterMatchers.length
+      ? text
+        .split(separator)
+        .filter((entry) => filterMatchers.every((matcher) => matcher.test(entry)))
+        .join(separator)
+      : text
+
+    setResult(extractKeywords(filteredText, separator))
     setSelectedTerms(new Set())
     setCopyStatus('')
   }
@@ -106,6 +125,19 @@ export default function ExtractSearchTerms() {
             />
           </div>
         )}
+        <div>
+          <label htmlFor="entry-filter">Filter</label>
+          <input
+            id="entry-filter"
+            type="text"
+            value={filter}
+            onChange={(event) => {
+              setFilter(event.target.value)
+              setResult(null)
+            }}
+            placeholder="All comma-separated terms must match (e.g. dog, machine learning)"
+          />
+        </div>
 
         <button
           onClick={handleExtract}
