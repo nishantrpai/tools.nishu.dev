@@ -20,6 +20,7 @@ const initialProject = {
     stroke: "#171717",
     fill: "none",
     strokeWidth: 4,
+    fontSize: 28,
   },
   objects: [],
   panels: Array.from({ length: 4 }, () => ({
@@ -572,7 +573,7 @@ export default function Draw() {
     });
   };
 
-  const addItem = item => {
+  const addItem = (item, panelIndex = activePanel) => {
     if (mode === "create" || mode === "edit") {
       setDraftObject(prev => ({
         ...prev,
@@ -585,7 +586,7 @@ export default function Draw() {
       commit({
         ...project,
         panels: panels.map((panel, index) =>
-          index === activePanel
+          index === panelIndex
             ? { ...panel, items: [...(panel.items || []), item] }
             : panel
         ),
@@ -609,12 +610,14 @@ export default function Draw() {
         text,
         stroke: settings.stroke,
         strokeWidth: settings.strokeWidth,
+        fontSize: settings.fontSize || 28,
         fill: settings.fill,
-      });
+      }, index);
       return;
     }
 
     setDrawing({
+      panelIndex: index,
       start: pos,
       points: [pos],
       current: pos,
@@ -640,7 +643,7 @@ export default function Draw() {
   const pointerUp = () => {
     if (!drawing) return;
 
-    const { start, current, points } = drawing;
+    const { panelIndex, start, current, points } = drawing;
     let item = null;
 
     const common = {
@@ -666,7 +669,7 @@ export default function Draw() {
       };
     }
 
-    addItem(item);
+    addItem(item, panelIndex);
     setDrawing(null);
   };
 
@@ -1156,6 +1159,22 @@ export default function Draw() {
               />
             </label>
 
+            {tool === "text" && (
+              <label style={styles.label}>
+                Text size
+                <input
+                  style={styles.input}
+                  type="number"
+                  min="8"
+                  max="200"
+                  value={settings.fontSize || 28}
+                  onChange={e => updateSettings({
+                    fontSize: Math.max(8, Math.min(200, Number(e.target.value))),
+                  })}
+                />
+              </label>
+            )}
+
             <label style={styles.label}>
               Background
               <input
@@ -1316,7 +1335,7 @@ export default function Draw() {
                     index === activePanel &&
                     renderItems(activeObjects)}
 
-                  {drawing && index === activePanel && (
+                  {drawing && index === drawing.panelIndex && (
                     <Shape
                       item={
                         tool === "freehand"
